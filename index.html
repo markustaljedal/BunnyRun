@@ -10,58 +10,63 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#8fc9f2">
 <style>
-  :root { --b: clamp(58px, 19vh, 92px); }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fc9f2; overscroll-behavior: none;
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-  body { position: fixed; inset: 0; width: 100%; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #8fc9f2;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%; }
+  body { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
+  /* #app is the landscape "stage". On a phone held upright it is rotated 90° so the game is always landscape. */
+  #app { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden;
+    -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+  canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #hud { cursor: default; }
-  #loading, #error { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
-  #error { display: none; flex-direction: column; background: #2a2a2a; padding: 24px; text-align: center; }
+  #vignette { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(10,20,40,0.28) 100%); }
+  #loading, #error { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: -webkit-flex; display: flex;
+    -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+    color: #fff; font-size: 22px; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  #error { display: none; -webkit-flex-direction: column; flex-direction: column; background: #2a2a2a; padding: 24px; text-align: center; box-sizing: border-box; }
   #error p { font-size: 15px; opacity: .8; max-width: 560px; }
 
-  /* ---- on-screen touch controls (only shown on touch devices, once the game has started) ---- */
-  #controls { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 5; touch-action: none; }
+  /* ---- on-screen touch controls (only on touch devices, once the game has started) ---- */
+  #controls { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; pointer-events: none; z-index: 5; touch-action: none; }
   body.touch.playing #controls { display: block; }
-  .pad { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 12px; pointer-events: none; }
-  .pad-left { left: max(14px, env(safe-area-inset-left)); }
-  .pad-right { right: max(14px, env(safe-area-inset-right)); display: grid; grid-template-columns: auto auto; }
-  .tbtn { pointer-events: auto; box-sizing: border-box; width: var(--b); height: var(--b); border-radius: 22px;
-    background: rgba(255,255,255,.24); border: 2px solid rgba(255,255,255,.6); color: #fff;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font: bold 30px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; text-shadow: 0 1px 4px rgba(0,0,0,.55);
-    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-    transition: transform .05s, background .05s; }
-  .tbtn small { font-size: 11px; letter-spacing: .6px; margin-top: 4px; opacity: .95; }
-  .tbtn.active { background: rgba(255,255,255,.55); transform: scale(.93); }
-  .tbtn.wide { grid-column: 1 / span 2; width: auto; height: calc(var(--b) * .72); font-size: 22px; letter-spacing: 1px; }
-  .tbtn.run { background: rgba(90,200,100,.38); }
-  .tbtn.run.active { background: rgba(90,220,110,.7); }
-  .tbtn.dig { background: rgba(230,170,70,.34); }
-  .tbtn.dig.active { background: rgba(240,180,80,.65); }
-  #mutebtn { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-    width: 48px; height: 48px; border-radius: 24px; font-size: 22px; }
-  #mutebtn.active { transform: translateX(-50%) scale(.93); }
+  .tbtn { position: absolute; pointer-events: auto; box-sizing: border-box; color: #fff;
+    background: rgba(255,255,255,.22); border: 2px solid rgba(255,255,255,.65);
+    box-shadow: 0 2px 8px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.35);
+    display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+    font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,.55);
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .tbtn.active { background: rgba(255,255,255,.55); -webkit-transform: scale(.92); transform: scale(.92); }
+  #dpad { position: absolute; pointer-events: auto; touch-action: none; }
+  #dpad .tbtn { pointer-events: none; border-radius: 12px; }
+  #dpad .up { background: rgba(90,200,100,.36); }
+  #dpad .up.active { background: rgba(90,220,110,.72); }
+  #dpad .down { background: rgba(230,170,70,.34); }
+  #dpad .down.active { background: rgba(240,180,80,.7); }
+  #jumpbtn { border-radius: 50%; letter-spacing: 1px; background: rgba(120,170,255,.32); }
+  #jumpbtn.active { background: rgba(140,190,255,.7); }
+  #mutebtn { border-radius: 50%; }
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas>
-<canvas id="hud"></canvas>
-<div id="controls">
-  <div class="pad pad-left">
-    <div class="tbtn" role="button" aria-label="Steer left" data-key="ArrowLeft">&#9664;</div>
-    <div class="tbtn" role="button" aria-label="Steer right" data-key="ArrowRight">&#9654;</div>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="vignette"></div>
+  <canvas id="hud"></canvas>
+  <div id="controls">
+    <div id="dpad" aria-label="Arrow buttons">
+      <div class="tbtn up" data-dir="up">&#9650;</div>
+      <div class="tbtn left" data-dir="left">&#9664;</div>
+      <div class="tbtn right" data-dir="right">&#9654;</div>
+      <div class="tbtn down" data-dir="down">&#9660;</div>
+    </div>
+    <div class="tbtn" id="mutebtn" role="button" aria-label="Mute sound">&#128266;</div>
+    <div class="tbtn" id="jumpbtn" role="button" aria-label="Jump">JUMP</div>
   </div>
-  <div class="tbtn" id="mutebtn" role="button" aria-label="Mute sound" data-act="mute">&#128266;</div>
-  <div class="pad pad-right">
-    <div class="tbtn wide" role="button" aria-label="Jump" data-key="Space">JUMP</div>
-    <div class="tbtn dig" role="button" aria-label="Eat or dig" data-key="ArrowDown"><span>&#9660;</span><small>EAT / DIG</small></div>
-    <div class="tbtn run" role="button" aria-label="Run" data-key="ArrowUp"><span>&#9650;</span><small>RUN</small></div>
-  </div>
+  <div id="loading">Loading Bunny Run&hellip;</div>
+  <div id="error"><h2>Bunny Run couldn't start</h2><p></p><p>This game needs a browser with WebGL (Safari, Chrome, Firefox or Edge).</p></div>
 </div>
-<div id="loading">Loading Bunny Run&hellip;</div>
-<div id="error"><h2>Bunny Run couldn't start</h2><p></p><p>This game needs a browser with WebGL 2 (current Chrome, Edge, Firefox or Safari 15+).</p></div>
 <script>
 
 // roundRect polyfill for older browsers
@@ -342,11 +347,11 @@ class Builder {
     return this;
   }
   /** add an already-built Geometry (vertex colours preserved) with matrix M */
-  addGeo(geo, M) {
+  addGeo(geo, M, tint) {
     const full = m4.create();
     m4.mul(full, this.stack[this.stack.length - 1], M);
-    const C = geo.col;
-    this._emit(geo.pos, geo.nrm, geo.idx, full, (i) => [C[i * 3], C[i * 3 + 1], C[i * 3 + 2]]);
+    const C = geo.col, t = tint || O3;
+    this._emit(geo.pos, geo.nrm, geo.idx, full, (i) => [C[i * 3] * t[0], C[i * 3 + 1] * t[1], C[i * 3 + 2] * t[2]]);
     return this;
   }
   get empty() { return this.vcount === 0; }
@@ -389,13 +394,15 @@ class ChunkBatcher {
   }
 }
 
-/* ---------- shaders ---------- */
-const VS_MAIN = `#version 300 es
-layout(location=0) in vec3 a_pos;
-layout(location=1) in vec3 a_nrm;
-layout(location=2) in vec3 a_col;
+/* ---------- shaders (GLSL ES 1.00: runs on WebGL 1 and WebGL 2, so older iPhones work too) ---------- */
+const HIGHP = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+
+const VS_MAIN = `
+attribute vec3 a_pos;
+attribute vec3 a_nrm;
+attribute vec3 a_col;
 uniform mat4 u_model; uniform mat3 u_nmat; uniform mat4 u_vp; uniform mat4 u_lvp;
-out vec3 v_col; out vec3 v_nrm; out vec3 v_world; out vec4 v_sh;
+varying vec3 v_col; varying vec3 v_nrm; varying vec3 v_world; varying vec4 v_sh;
 void main(){
   vec4 w = u_model * vec4(a_pos, 1.0);
   v_world = w.xyz;
@@ -405,65 +412,113 @@ void main(){
   gl_Position = u_vp * w;
 }`;
 
-const FS_MAIN = `#version 300 es
-precision highp float;
-precision highp sampler2DShadow;
-in vec3 v_col; in vec3 v_nrm; in vec3 v_world; in vec4 v_sh;
-uniform sampler2DShadow u_shadow;
+const FS_MAIN = HIGHP + `
+varying vec3 v_col; varying vec3 v_nrm; varying vec3 v_world; varying vec4 v_sh;
+uniform sampler2D u_shadow;
 uniform vec3 u_sun; uniform vec3 u_sunCol; uniform vec3 u_ambSky; uniform vec3 u_ambGnd;
-uniform vec3 u_fogCol; uniform vec3 u_cam; uniform vec2 u_fog; uniform float u_fogExp;
-uniform vec3 u_emis; uniform float u_alpha; uniform float u_unlit; uniform float u_texel;
-out vec4 outColor;
+uniform vec3 u_fogCol; uniform vec3 u_fogSun; uniform vec3 u_cam; uniform vec2 u_fog; uniform float u_fogExp; uniform float u_fogMax;
+uniform vec3 u_emis; uniform float u_alpha; uniform float u_unlit; uniform float u_texel; uniform float u_shadowOn;
+float unpackDepth(vec4 c){ return dot(c, vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0)); }
+float cmpAt(vec2 uv, float z){ return step(z, unpackDepth(texture2D(u_shadow, uv))); }
+float bilinearShadow(vec2 uv, float z){
+  vec2 st = uv / u_texel - 0.5;
+  vec2 i = floor(st), f = fract(st);
+  vec2 b = (i + 0.5) * u_texel;
+  float a = cmpAt(b, z), c = cmpAt(b + vec2(u_texel, 0.0), z);
+  float d = cmpAt(b + vec2(0.0, u_texel), z), e = cmpAt(b + vec2(u_texel, u_texel), z);
+  return mix(mix(a, c, f.x), mix(d, e, f.x), f.y);
+}
 float shadowAt(vec4 s){
+  if (u_shadowOn < 0.5) return 1.0;
   vec3 p = s.xyz / s.w * 0.5 + 0.5;
   float edge = max(abs(p.x * 2.0 - 1.0), abs(p.y * 2.0 - 1.0));
   if (p.z > 1.0 || edge > 1.0) return 1.0;
-  float sum = 0.0;
-  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++)
-    sum += texture(u_shadow, vec3(p.xy + vec2(float(i), float(j)) * u_texel, p.z - 0.0012));
-  float sh = sum / 9.0;
-  float fade = smoothstep(0.78, 1.0, edge);
-  return mix(sh, 1.0, fade);
+  float z = p.z - 0.0016;
+#ifdef SOFT_SHADOWS
+  float sh = 0.25 * (bilinearShadow(p.xy + vec2(-0.9, -0.9) * u_texel, z) + bilinearShadow(p.xy + vec2(0.9, -0.9) * u_texel, z)
+                   + bilinearShadow(p.xy + vec2(-0.9, 0.9) * u_texel, z) + bilinearShadow(p.xy + vec2(0.9, 0.9) * u_texel, z));
+#else
+  float sh = bilinearShadow(p.xy, z);
+#endif
+  return mix(sh, 1.0, smoothstep(0.78, 1.0, edge));
 }
 void main(){
   vec3 n = normalize(v_nrm);
-  float ndl = max(dot(n, u_sun), 0.0);
-  float sh = shadowAt(v_sh);
+  vec3 toCam = u_cam - v_world;
+  float d = length(toCam);
+  vec3 V = toCam / max(d, 0.0001);
+  float ndl = dot(n, u_sun);
+  float sh = ndl > 0.0 ? shadowAt(v_sh) : 0.0;
   vec3 amb = mix(u_ambGnd, u_ambSky, n.y * 0.5 + 0.5);
-  vec3 lit = v_col * (amb + u_sunCol * ndl * sh) + u_emis;
+  float wrap = clamp(ndl * 0.5 + 0.5, 0.0, 1.0);
+  vec3 light = amb + u_sunCol * (max(ndl, 0.0) * sh + 0.14 * wrap * wrap);
+  // soft sky-coloured rim light (gives the cartoon models a gentle outline glow)
+  float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * (1.0 - 0.75 * max(n.y, 0.0));
+  vec3 lit = v_col * light + rim * 0.22 * u_ambSky * (0.55 + 0.45 * sh) + u_emis;
   vec3 c = mix(lit, v_col + u_emis, u_unlit);
-  float d = length(v_world - u_cam);
-  float f = pow(clamp((d - u_fog.x) / (u_fog.y - u_fog.x), 0.0, 1.0), u_fogExp);
-  c = mix(c, u_fogCol, f);
-  outColor = vec4(c, u_alpha);
+  // gentle saturation lift
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(l), c, 1.12);
+  // aerial perspective: fog is tinted warmer toward the sun
+  float f = min(pow(clamp((d - u_fog.x) / (u_fog.y - u_fog.x), 0.0, 1.0), u_fogExp), u_fogMax);
+  float sunAmt = pow(max(dot(-V, u_sun), 0.0), 6.0);
+  c = mix(c, mix(u_fogCol, u_fogSun, sunAmt), f);
+  gl_FragColor = vec4(c, u_alpha);
 }`;
 
-const VS_SHADOW = `#version 300 es
-layout(location=0) in vec3 a_pos;
+const VS_SHADOW = `
+attribute vec3 a_pos;
 uniform mat4 u_model; uniform mat4 u_lvp;
 void main(){ gl_Position = u_lvp * u_model * vec4(a_pos, 1.0); }`;
-const FS_SHADOW = `#version 300 es
-precision mediump float;
-void main(){}`;
+const FS_SHADOW = HIGHP + `
+void main(){
+  float d = min(gl_FragCoord.z, 0.99999);
+  vec4 e = fract(d * vec4(1.0, 255.0, 65025.0, 16581375.0));
+  e -= e.yzww * vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
+  gl_FragColor = e;
+}`;
 
-const VS_POINTS = `#version 300 es
-layout(location=0) in vec3 a_pos;
-layout(location=1) in float a_size;
-layout(location=2) in vec4 a_col;
+const VS_SKY = `
+attribute vec3 a_pos;
+uniform mat4 u_vp; uniform vec3 u_cam;
+varying vec3 v_dir;
+void main(){
+  v_dir = a_pos;
+  vec4 p = u_vp * vec4(a_pos * 400.0 + u_cam, 1.0);
+  gl_Position = p.xyww;
+}`;
+const FS_SKY = HIGHP + `
+varying vec3 v_dir;
+uniform vec3 u_sun; uniform vec3 u_zen; uniform vec3 u_hor; uniform vec3 u_glow;
+void main(){
+  vec3 d = normalize(v_dir);
+  float h = d.y;
+  vec3 c = mix(u_hor, u_zen, pow(clamp(h, 0.0, 1.0), 0.5));
+  float s = max(dot(d, u_sun), 0.0);
+  c += u_glow * (pow(s, 5.0) * 0.22 + pow(s, 48.0) * 0.45);
+  c = mix(c, vec3(1.0, 0.98, 0.9), smoothstep(0.9990, 0.9995, s));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+const VS_POINTS = `
+attribute vec3 a_pos;
+attribute float a_size;
+attribute vec4 a_col;
 uniform mat4 u_vp; uniform float u_scale;
-out vec4 v_col;
+varying vec4 v_col;
 void main(){
   gl_Position = u_vp * vec4(a_pos, 1.0);
   gl_PointSize = clamp(a_size * u_scale / max(gl_Position.w, 0.1), 1.0, 64.0);
   v_col = a_col;
 }`;
-const FS_POINTS = `#version 300 es
+const FS_POINTS = `
 precision mediump float;
-in vec4 v_col; out vec4 outColor;
+varying vec4 v_col;
 void main(){
   vec2 d = gl_PointCoord - 0.5;
-  if (dot(d, d) > 0.25) discard;
-  outColor = v_col;
+  float r = length(d);
+  if (r > 0.5) discard;
+  gl_FragColor = vec4(v_col.rgb * (1.08 - 0.35 * r), v_col.a * smoothstep(0.5, 0.36, r));
 }`;
 
 /* ---------- particles ---------- */
@@ -510,57 +565,76 @@ class Particles {
 /* ---------- renderer ---------- */
 class Renderer {
   constructor(canvas) {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
-    if (!gl) throw new Error('WebGL2 is not available');
+    const attrs = { antialias: true, alpha: false, powerPreference: 'high-performance' };
+    let gl = null, gl2 = false;
+    try { gl = canvas.getContext('webgl2', attrs); gl2 = !!gl; } catch (e) { gl = null; }
+    if (!gl) { try { gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs); } catch (e) { gl = null; } }
+    if (!gl) throw new Error('WebGL is not available');
     this.gl = gl;
+    this.gl2 = gl2;
+    this.uintIndex = gl2 || !!gl.getExtension('OES_element_index_uint');
     this.canvas = canvas;
-    this.prog = this._program(VS_MAIN, FS_MAIN,
-      ['u_model', 'u_nmat', 'u_vp', 'u_lvp', 'u_shadow', 'u_sun', 'u_sunCol', 'u_ambSky', 'u_ambGnd', 'u_fogCol', 'u_cam',
-       'u_fog', 'u_fogExp', 'u_emis', 'u_alpha', 'u_unlit', 'u_texel']);
-    this.sprog = this._program(VS_SHADOW, FS_SHADOW, ['u_model', 'u_lvp']);
-    this.pprog = this._program(VS_POINTS, FS_POINTS, ['u_vp', 'u_scale']);
 
-    // lighting / environment
-    this.sky = [0.56, 0.79, 0.95];
-    const L = [0.209, 0.935, 0.287]; const ll = Math.hypot(L[0], L[1], L[2]);
-    this.sunToward = [L[0] / ll, L[1] / ll, L[2] / ll];
-    this.sunCol = [0.80, 0.76, 0.66];
-    this.ambSky = [0.40, 0.47, 0.58];
-    this.ambGnd = [0.27, 0.28, 0.23];
-    this.fogStart = 60; this.fogEnd = 230; this.fogExp = 1.2;
-
-    // quality: lighter settings on phones/tablets (coarse pointer)
+    // quality: lighter settings on phones/tablets (coarse pointer) and on older WebGL 1 devices
     const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    this.dprCap = coarse ? 1.5 : 2;
+    this.dprCap = coarse ? (gl2 ? 1.5 : 1.25) : 2;
     this.shadowRadius = coarse ? 40 : 48;
     this.SH = coarse ? 1024 : 2048;
-    // shadow map
+    const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 1024;
+    if (this.SH > maxTex) this.SH = maxTex;
+
+    const soft = coarse ? '' : '#define SOFT_SHADOWS\n';
+    this.prog = this._program(VS_MAIN, soft + FS_MAIN, ['a_pos', 'a_nrm', 'a_col'],
+      ['u_model', 'u_nmat', 'u_vp', 'u_lvp', 'u_shadow', 'u_sun', 'u_sunCol', 'u_ambSky', 'u_ambGnd', 'u_fogCol', 'u_fogSun', 'u_cam',
+       'u_fog', 'u_fogExp', 'u_fogMax', 'u_emis', 'u_alpha', 'u_unlit', 'u_texel', 'u_shadowOn']);
+    this.sprog = this._program(VS_SHADOW, FS_SHADOW, ['a_pos'], ['u_model', 'u_lvp']);
+    this.pprog = this._program(VS_POINTS, FS_POINTS, ['a_pos', 'a_size', 'a_col'], ['u_vp', 'u_scale']);
+    this.skyProg = this._program(VS_SKY, FS_SKY, ['a_pos'], ['u_vp', 'u_cam', 'u_sun', 'u_zen', 'u_hor', 'u_glow']);
+
+    // lighting / environment (warm afternoon sun, cool sky fill)
+    const L = [0.34, 0.80, 0.49]; const ll = Math.hypot(L[0], L[1], L[2]);
+    this.sunToward = [L[0] / ll, L[1] / ll, L[2] / ll];
+    this.sunCol = [0.88, 0.80, 0.64];
+    this.ambSky = [0.42, 0.52, 0.68];
+    this.ambGnd = [0.30, 0.29, 0.22];
+    this.skyZenith = [0.30, 0.56, 0.90];
+    this.skyHorizon = [0.74, 0.86, 0.95];
+    this.skyGlow = [1.0, 0.82, 0.55];
+    this.sky = this.skyHorizon;   // fog / clear colour
+    this.fogSun = [0.86, 0.88, 0.85];
+    this.fogStart = 55; this.fogEnd = 230; this.fogExp = 1.25;
+
+    // shadow map: depth packed into an RGBA8 colour texture (works everywhere, incl. WebGL 1)
+    this.shadowOn = true;
     this.shadowTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, this.SH, this.SH);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, this.SH, this.SH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+    this.shadowDepth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, this.shadowDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, this.SH, this.SH);
     this.shadowFbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.shadowTex, 0);
-    gl.drawBuffers([gl.NONE]);
-    gl.readBuffer(gl.NONE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.shadowTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.shadowDepth);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) this.shadowOn = false;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
 
     // particles buffer
-    this.pVao = gl.createVertexArray();
     this.pBuf = gl.createBuffer();
-    gl.bindVertexArray(this.pVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.pBuf);
     gl.bufferData(gl.ARRAY_BUFFER, 1500 * 8 * 4, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 32, 12);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16);
-    gl.bindVertexArray(null);
+
+    // sky dome (unit sphere, drawn around the camera)
+    const skyPrim = Prim.sphere(1, 24);
+    this.skyGeo = { pos: new Float32Array(skyPrim.pos), nrm: new Float32Array(skyPrim.nrm), col: new Float32Array(skyPrim.pos.length),
+                    idx: new Uint32Array(skyPrim.idx), count: skyPrim.idx.length, vao: null };
+
+    this._bound = null;
 
     // matrices
     this.proj = m4.create(); this.camWorld = m4.create(); this.view = m4.create();
@@ -572,7 +646,7 @@ class Renderer {
     this.resize();
   }
 
-  _program(vs, fs, uniforms) {
+  _program(vs, fs, attribs, uniforms) {
     const gl = this.gl;
     const mk = (type, src) => {
       const s = gl.createShader(type);
@@ -583,6 +657,7 @@ class Renderer {
     const p = gl.createProgram();
     gl.attachShader(p, mk(gl.VERTEX_SHADER, vs));
     gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+    for (let i = 0; i < attribs.length; i++) gl.bindAttribLocation(p, i, attribs[i]);
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link error: ' + gl.getProgramInfoLog(p));
     p.u = {};
@@ -602,20 +677,28 @@ class Renderer {
 
   _upload(g) {
     const gl = this.gl;
-    g.vao = gl.createVertexArray();
-    gl.bindVertexArray(g.vao);
-    const attr = (loc, data) => {
-      const b = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, b);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
-    };
-    attr(0, g.pos); attr(1, g.nrm); attr(2, g.col);
-    const ib = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.idx, gl.STATIC_DRAW);
-    gl.bindVertexArray(null);
+    const buf = (target, data) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
+    g.vao = { pos: buf(gl.ARRAY_BUFFER, g.pos), nrm: buf(gl.ARRAY_BUFFER, g.nrm), col: buf(gl.ARRAY_BUFFER, g.col) };
+    let idx = g.idx, type = gl.UNSIGNED_INT;
+    const nv = g.pos.length / 3;
+    if (nv <= 65536 || !this.uintIndex) {
+      if (nv > 65536) throw new Error('Mesh too large for this device');
+      idx = new Uint16Array(g.idx); type = gl.UNSIGNED_SHORT;
+    }
+    g.vao.idx = buf(gl.ELEMENT_ARRAY_BUFFER, idx);
+    g.vao.type = type;
+  }
+
+  /** binds a mesh's vertex buffers to attribute slots 0..2 (no VAOs needed, so it works on every WebGL) */
+  _bind(g) {
+    if (!g.vao) this._upload(g);
+    if (this._bound === g) return;
+    const gl = this.gl, b = g.vao;
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.pos); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.nrm); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b.col); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.idx);
+    this._bound = g;
   }
 
   _collect(node, alpha, opaque, trans) {
@@ -651,6 +734,7 @@ class Renderer {
     const gl = this.gl;
     this.resize();
     root.updateWorld(null);
+    this._bound = null;
 
     // camera matrices (yaw about Y, then pitch about the camera's X; no roll possible)
     m4.fromTRS(this.camWorld, [cam.x, cam.y, cam.z], [cam.pitch, cam.yaw, 0], O3);
@@ -684,33 +768,50 @@ class Renderer {
     this._collect(root, 1, opaque, trans);
 
     // ---- shadow pass ----
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
-    gl.viewport(0, 0, this.SH, this.SH);
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.0, 4.0);
-    gl.useProgram(this.sprog);
-    gl.uniformMatrix4fv(this.sprog.u.u_lvp, false, this.lvp);
-    for (const it of opaque) {
-      const n = it.node;
-      if (!n.cast) continue;
-      if (n.cull) {
-        const d = Math.hypot(n.cull.c[0] - focus.x, n.cull.c[2] - focus.z);
-        if (d - n.cull.r > R * 1.5) continue;
+    if (this.shadowOn) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
+      gl.viewport(0, 0, this.SH, this.SH);
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+      gl.clearColor(1, 1, 1, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.0, 4.0);
+      gl.useProgram(this.sprog);
+      gl.uniformMatrix4fv(this.sprog.u.u_lvp, false, this.lvp);
+      for (const it of opaque) {
+        const n = it.node;
+        if (!n.cast) continue;
+        if (n.cull) {
+          const d = Math.hypot(n.cull.c[0] - focus.x, n.cull.c[2] - focus.z);
+          if (d - n.cull.r > R * 1.5) continue;
+        }
+        const g = it.mesh.geo;
+        this._bind(g);
+        gl.uniformMatrix4fv(this.sprog.u.u_model, false, n.world);
+        gl.drawElements(gl.TRIANGLES, g.count, g.vao.type, 0);
       }
-      const g = it.mesh.geo;
-      if (!g.vao) this._upload(g);
-      gl.uniformMatrix4fv(this.sprog.u.u_model, false, n.world);
-      gl.bindVertexArray(g.vao);
-      gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    gl.disable(gl.POLYGON_OFFSET_FILL);
 
     // ---- main pass ----
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.width, this.height);
     gl.clearColor(this.sky[0], this.sky[1], this.sky[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    // sky gradient + sun glow
+    gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    const S = this.skyProg;
+    gl.useProgram(S);
+    gl.uniformMatrix4fv(S.u.u_vp, false, this.vp);
+    gl.uniform3fv(S.u.u_cam, this.camPos);
+    gl.uniform3fv(S.u.u_sun, this.sunToward);
+    gl.uniform3fv(S.u.u_zen, this.skyZenith);
+    gl.uniform3fv(S.u.u_hor, this.skyHorizon);
+    gl.uniform3fv(S.u.u_glow, this.skyGlow);
+    this._bind(this.skyGeo);
+    gl.drawElements(gl.TRIANGLES, this.skyGeo.count, this.skyGeo.vao.type, 0);
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     const P = this.prog, U = P.u;
     gl.useProgram(P);
@@ -721,10 +822,12 @@ class Renderer {
     gl.uniform3fv(U.u_ambSky, this.ambSky);
     gl.uniform3fv(U.u_ambGnd, this.ambGnd);
     gl.uniform3fv(U.u_fogCol, this.sky);
+    gl.uniform3fv(U.u_fogSun, this.fogSun);
     gl.uniform3fv(U.u_cam, this.camPos);
     gl.uniform2f(U.u_fog, this.fogStart, this.fogEnd);
     gl.uniform1f(U.u_fogExp, this.fogExp);
     gl.uniform1f(U.u_texel, 1 / this.SH);
+    gl.uniform1f(U.u_shadowOn, this.shadowOn ? 1 : 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
     gl.uniform1i(U.u_shadow, 0);
@@ -738,13 +841,13 @@ class Renderer {
         if (dot < -n.cull.r) return;
       }
       const g = m.geo;
-      if (!g.vao) this._upload(g);
+      this._bind(g);
       this._setModel(P, n);
       gl.uniform3fv(U.u_emis, m.emis);
       gl.uniform1f(U.u_alpha, it.a);
       gl.uniform1f(U.u_unlit, m.unlit ? 1 : 0);
-      gl.bindVertexArray(g.vao);
-      gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_INT, 0);
+      gl.uniform1f(U.u_fogMax, m.fogMax === undefined ? 1 : m.fogMax);
+      gl.drawElements(gl.TRIANGLES, g.count, g.vao.type, 0);
     };
     for (const it of opaque) draw(it);
 
@@ -752,9 +855,9 @@ class Renderer {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     trans.sort((a, b) => {
-      const da = (a.node.world[12] - cp[0]) ** 2 + (a.node.world[14] - cp[2]) ** 2;
-      const db = (b.node.world[12] - cp[0]) ** 2 + (b.node.world[14] - cp[2]) ** 2;
-      return db - da;
+      const ax = a.node.world[12] - cp[0], az = a.node.world[14] - cp[2];
+      const bx = b.node.world[12] - cp[0], bz = b.node.world[14] - cp[2];
+      return (bx * bx + bz * bz) - (ax * ax + az * az);
     });
     for (const it of trans) draw(it);
 
@@ -766,13 +869,15 @@ class Renderer {
         gl.useProgram(this.pprog);
         gl.uniformMatrix4fv(this.pprog.u.u_vp, false, this.vp);
         gl.uniform1f(this.pprog.u.u_scale, this.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
-        gl.bindVertexArray(this.pVao);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.pBuf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, particles.data, 0, n * 8);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, particles.data.subarray(0, n * 8));
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 32, 12);
+        gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 16);
+        this._bound = null;
         gl.drawArrays(gl.POINTS, 0, n);
       }
     }
-    gl.bindVertexArray(null);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   }
@@ -804,7 +909,7 @@ const ball = (b, r, color, p, s, seg) => b.add(Prim.sphere(r, seg || 20), color,
 /* ---------- Bunny ---------- */
 class BunnyModel {
   constructor() {
-    const gray = col(0.56, 0.56, 0.60), lightGray = col(0.78, 0.78, 0.81), white = col(0.98, 0.98, 0.98);
+    const gray = col(0.62, 0.60, 0.62), lightGray = col(0.84, 0.83, 0.84), white = col(0.98, 0.98, 0.98);
     const pink = col(1.0, 0.65, 0.72), black = col(0.05, 0.05, 0.07);
 
     this.root = new Node();
@@ -824,9 +929,12 @@ class BunnyModel {
     b = new Builder();
     ball(b, 0.34, gray, Z3, [1, 0.95, 1.05], 24);
     ball(b, 0.19, lightGray, [0, -0.1, -0.27], [1, 0.8, 1.0], 16);
-    ball(b, 0.055, pink, [0, -0.03, -0.44], O3, 12);
-    ball(b, 0.05, black, [-0.16, 0.09, -0.27], O3, 12);
-    ball(b, 0.05, black, [0.16, 0.09, -0.27], O3, 12);
+    ball(b, 0.06, pink, [0, -0.02, -0.445], [1.2, 0.85, 1], 12);
+    for (const sx of [-1, 1]) {
+      ball(b, 0.068, black, [0.16 * sx, 0.09, -0.26], [0.9, 1.1, 0.8], 14);
+      ball(b, 0.022, white, [0.16 * sx + 0.02, 0.125, -0.315], O3, 8);           // eye shine
+      ball(b, 0.07, col(1.0, 0.72, 0.76), [0.2 * sx, -0.06, -0.24], [1, 0.6, 0.5], 10); // rosy cheeks
+    }
     this.head = meshNode(b.build()); this.head.pos = [0, 1.0, -0.6];
     this.visual.add(this.head);
 
@@ -969,10 +1077,10 @@ function makeRockGeo() {
 function makePineGeo() {
   const b = new Builder();
   b.add(Prim.cylinder(0.35, 3.0, 8), col(0.36, 0.24, 0.14), [0, 1.5, 0]);
-  let y = 2.6, r = 2.0;
-  for (let i = 0; i < 4; i++) {
-    b.add(Prim.cone(0, r, 2.4, 10), i % 2 === 0 ? col(0.12, 0.38, 0.17) : col(0.15, 0.44, 0.2), [0, y + 1.2, 0]);
-    y += 1.5; r *= 0.75;
+  let y = 2.4, r = 2.2;
+  for (let i = 0; i < 5; i++) {
+    b.add(Prim.cone(0, r, 2.3, 12), i % 2 === 0 ? col(0.12, 0.40, 0.19) : col(0.16, 0.47, 0.22), [0, y + 1.15, 0]);
+    y += 1.25; r *= 0.78;
   }
   return b.build();
 }
@@ -1071,7 +1179,9 @@ const Terrain = {
     h += 0.9 * Math.sin(x * 0.081 - z * 0.067 + 2.0);
     h += 0.35 * Math.sin(z * 0.15 + x * 0.11);
     const r = Math.max(Math.abs(x), Math.abs(z));
-    return h * smooth01(this.half, this.half - 28, r);
+    // bumps fade out near the border, then a grassy bank rises into the boundary hills
+    const bank = smooth01(89, this.half, r);
+    return h * smooth01(this.half, this.half - 28, r) + 9 * bank * bank;
   },
 
   height(x, z) {
@@ -1111,9 +1221,10 @@ const Terrain = {
         const n2 = this._hash2(i, j);
         const shade = 0.82 + 0.22 * n1 + 0.08 * n2;
         const patch = smooth01(0.3, 0.9, 0.5 + 0.5 * Math.sin(x * 0.05 + 1) * Math.sin(z * 0.06));
-        colr[k * 3] = (0.25 + 0.12 * patch) * shade;
-        colr[k * 3 + 1] = (0.58 + 0.08 * patch) * shade;
-        colr[k * 3 + 2] = 0.20 * shade;
+        const lush = smooth01(0.4, 1.0, 0.5 + 0.5 * Math.sin(x * 0.09 - 2) * Math.cos(z * 0.08 + 1));
+        colr[k * 3] = (0.27 + 0.14 * patch - 0.07 * lush) * shade;
+        colr[k * 3 + 1] = (0.60 + 0.08 * patch - 0.04 * lush) * shade;
+        colr[k * 3 + 2] = (0.19 + 0.02 * lush) * shade;
       }
     }
     const idx = new Uint32Array(n * n * 6);
@@ -1254,20 +1365,31 @@ class World {
     const far = meshNode(b.build()); far.cast = false; far.frozen = true;
     root.add(far);
 
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * TAU + rnd(-0.1, 0.1), d = rnd(150, 230), r = rnd(35, 70);
-      const x = Math.cos(a) * d, z = Math.sin(a) * d;
-      plain.builderAt(x, z).add(Prim.sphere(r, 16), col(0.20 + rnd(0, 0.06), 0.45 + rnd(0, 0.10), 0.20),
-        [x, -r * 0.2, z], null, [1.4, 0.55, 1.1]);
+    // a ring of hills around the square field marks its outer bounds; each hill's inner edge stays outside it
+    const hill = (x, z, r, sy) => plain.builderAt(x, z).add(Prim.sphere(r, 18),
+      col(0.15 + rnd(0, 0.05), 0.35 + rnd(0, 0.06), 0.15), [x, 4, z], null, [1.25, sy, 1.25]);
+    for (let side = 0; side < 4; side++) {
+      for (let t = -125; t <= 125; t += rnd(18, 26)) {
+        const r = rnd(18, 28), off = 97 + r * 1.25, sy = rnd(0.32, 0.5);
+        const along = t + rnd(-6, 6);
+        const pts = [[along, -off], [along, off], [-off, along], [off, along]];
+        hill(pts[side][0], pts[side][1], r, sy);
+      }
+    }
+    for (let i = 0; i < 14; i++) {   // taller, more distant hills behind for depth
+      const a = (i / 14) * TAU + rnd(-0.1, 0.1), d = rnd(205, 240), r = rnd(40, 65);
+      hill(Math.cos(a) * d, Math.sin(a) * d, r, rnd(0.6, 0.9));
     }
 
     // 3. clouds (drift slowly)
     for (let i = 0; i < 10; i++) {
       const cb = new Builder();
-      for (let k = 0; k < 5; k++) {
-        cb.add(Prim.sphere(rnd(8, 15), 10), col(1, 1, 1), [rnd(-18, 18), rnd(-2, 3), rnd(-10, 10)], null, [1.6, 0.6, 1.0]);
+      for (let k = 0; k < 8; k++) {
+        const r = rnd(7, 14);
+        cb.add(Prim.sphere(r, 14), col(1, 1, 1), [rnd(-20, 20), rnd(0, 4) + r * 0.2, rnd(-10, 10)], null, [1.5, 0.7, 1.0]);
       }
-      const c = meshNode(cb.build(), { emis: [0.45, 0.45, 0.45] });
+      cb.add(Prim.sphere(14, 14), col(0.9, 0.92, 0.96), [0, -1, 0], null, [2.0, 0.25, 1.1]);   // flat underside
+      const c = meshNode(cb.build(), { emis: [0.5, 0.5, 0.52], fogMax: 0.3 });
       c.cast = false;
       c.pos = [rnd(-260, 260), rnd(60, 95), rnd(-260, 260)];
       this.clouds.push({ node: c, x0: c.pos[0], ph: rnd(0, TAU) });
@@ -1275,19 +1397,20 @@ class World {
     }
 
     // 4. trees
-    const pine = makePineGeo(), round = makeRoundTreeGeo();
+    const pine = makePineGeo(), round = makeRoundTreeGeo();   // shared templates, tinted per tree
     const placed = [];
     let tries = 0;
     const M = m4.create();
     while (placed.length < 140 && tries < 3000) {
       tries++;
-      const x = rnd(-94, 94), z = rnd(-94, 94);
+      const x = rnd(-90, 90), z = rnd(-90, 90);
       if (Math.hypot(x, z) < 14) continue;
       if (spots.some(s => Math.hypot(s.x - x, s.z - z) < 6)) continue;
       if (placed.some(p => Math.hypot(p[0] - x, p[1] - z) < 4.5)) continue;
       const s = rnd(0.9, 1.7);
       m4.fromTRS(M, [x, Terrain.height(x, z) - 0.1, z], [0, rnd(0, TAU), 0], [s, s, s]);
-      shadowed.builderAt(x, z).addGeo(Math.random() < 0.5 ? pine : round, M);
+      const tv = rnd(0.85, 1.12);
+      shadowed.builderAt(x, z).addGeo(Math.random() < 0.5 ? pine : round, M, [tv * rnd(0.95, 1.08), tv, tv * rnd(0.9, 1.05)]);
       placed.push([x, z]);
       this.obstacles.push({ x, z, r: 0.45 * s });
     }
@@ -1326,7 +1449,12 @@ class World {
       const y = Terrain.height(x, z);
       const fb = plain.builderAt(x, z);
       fb.add(Prim.cylinder(0.015, 0.35, 5, false), col(0.2, 0.5, 0.15), [x, y + 0.17, z]);
-      fb.add(Prim.sphere(0.07, 6), petals[Math.floor(Math.random() * petals.length)], [x, y + 0.38, z]);
+      const pc = petals[Math.floor(Math.random() * petals.length)];
+      for (let k = 0; k < 5; k++) {
+        const a = k / 5 * TAU;
+        fb.add(Prim.sphere(0.06, 6), pc, [x + Math.cos(a) * 0.07, y + 0.37, z + Math.sin(a) * 0.07], null, [1, 0.45, 1]);
+      }
+      fb.add(Prim.sphere(0.04, 6), col(1, 0.8, 0.15), [x, y + 0.39, z]);
     }
 
     shadowed.finish(root, true);
@@ -1356,7 +1484,7 @@ class AudioManager {
 
   /** must be called from a user gesture (click / key press) */
   init() {
-    if (this.ready) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ready) { this._unlock(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
@@ -1368,26 +1496,59 @@ class AudioManager {
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = this.muted ? 0 : this.musicVolume;
       this.musicGain.connect(this.master);
+      // two music loops share musicGain; we crossfade between them when a predator is after the bunny
+      this.calmGain = this.ctx.createGain(); this.calmGain.gain.value = 1; this.calmGain.connect(this.musicGain);
+      this.dangerGain = this.ctx.createGain(); this.dangerGain.gain.value = 0; this.dangerGain.connect(this.musicGain);
+      this.danger = false;
       this._build();
       this.ready = true;
       this._startMusic();
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      this._unlock();
     } catch (e) {
       console.warn('Audio unavailable:', e);
     }
   }
 
-  play(name, volume) {
+  /** resume + play a silent sample inside a user gesture (needed by older iOS Safari to unlock audio) */
+  _unlock() {
+    try {
+      if (this.ctx.state !== 'running' && this.ctx.resume) this.ctx.resume();
+      if (!this._unlocked) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.ctx.createBuffer(1, 1, this.sr);
+        src.connect(this.ctx.destination);
+        src.start(0);
+        this._unlocked = true;
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  play(name, volume, rate) {
     if (!this.ready || this.muted) return;
     const b = this.buffers[name];
     if (!b) return;
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended' && this.ctx.resume) this.ctx.resume();
     const src = this.ctx.createBufferSource();
     src.buffer = b;
+    if (rate) src.playbackRate.value = rate;
     const g = this.ctx.createGain();
     g.gain.value = volume === undefined ? 1 : volume;
     src.connect(g); g.connect(this.master);
-    src.start();
+    src.start(0);
+  }
+
+  /** crossfade between the calm tune and the menacing chase tune */
+  setDanger(on) {
+    if (!this.ready || this.danger === on) return;
+    this.danger = on;
+    const t = this.ctx.currentTime;
+    const fade = (param, v, tc) => {
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(param.value, t);
+      param.setTargetAtTime(v, t, tc);
+    };
+    fade(this.calmGain.gain, on ? 0 : 1, on ? 0.25 : 0.8);
+    fade(this.dangerGain.gain, on ? 1.15 : 0, on ? 0.2 : 0.9);
   }
 
   toggleMute() {
@@ -1402,11 +1563,13 @@ class AudioManager {
   }
 
   _startMusic() {
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.buffers.music;
-    src.loop = true;
-    src.connect(this.musicGain);
-    src.start();
+    const loop = (buf, out) => {
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      src.connect(out); src.start(0);
+    };
+    loop(this.buffers.music, this.calmGain);
+    loop(this.buffers.danger, this.dangerGain);
   }
 
   /* ---------- synthesis helpers ---------- */
@@ -1436,9 +1599,15 @@ class AudioManager {
   _build() {
     const B = this.buffers, noise = () => Math.random() * 2 - 1, rate = this.sr;
 
-    B.hop = this._make(0.11, (t) => {
-      const f = 150 - 700 * t;
-      return (Math.sin(TAU * f * t) * 0.9 + noise() * 0.12) * Math.exp(-t * 38) * 0.8;
+    // sweet little "boing": a soft sine that glides upward, a hint of sparkle, and a tiny pillowy thump
+    let hph = 0;
+    B.hop = this._make(0.18, (t) => {
+      const f = 560 + 420 * (1 - Math.exp(-t * 35));
+      hph += TAU * f / rate;
+      const env = Math.min(t / 0.005, 1) * Math.exp(-t * 22);
+      const tone = Math.sin(hph) + 0.15 * Math.sin(2 * hph) * Math.exp(-t * 40);
+      const thump = Math.sin(TAU * 140 * t) * Math.exp(-t * 70) * 0.35;
+      return (tone * env * 0.38 + thump) * 0.9;
     });
 
     B.jump = this._make(0.3, (t) => {
@@ -1489,6 +1658,62 @@ class AudioManager {
     B.sad = this._melodic([392, 349.2, 311.1, 261.6], 0.24, 0.5);
     B.gameover = this._melodic([329.6, 311.1, 293.7, 261.6, 220, 164.8], 0.32, 0.5);
     B.music = this._buildMusic();
+    B.danger = this._buildDanger();
+  }
+
+  /** menacing chase loop: fast minor ostinato, dissonant drone, heartbeat thumps */
+  _buildDanger() {
+    const sr = this.sr, bpm = 138, eighth = 60 / bpm / 2, eighths = 64;
+    const n = Math.floor(eighths * eighth * sr);
+    const data = new Float32Array(n);
+    const midiFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const add = (startE, lenE, midi, amp, kind) => {
+      const f = midiFreq(midi);
+      const start = Math.floor(startE * eighth * sr), len = Math.floor(lenE * eighth * sr), dur = len / sr;
+      for (let i = 0; i < len; i++) {
+        const idx = start + i;
+        if (idx >= n) break;
+        const t = i / sr, ph = TAU * f * t;
+        let w, env;
+        if (kind === 0) {          // reedy pulse lead
+          w = 0.5 * ((ph % TAU) < TAU * 0.25 ? 1 : -1) + 0.5 * Math.sin(ph);
+          env = Math.min(t / 0.01, 1) * Math.exp(-t * 2.2);
+        } else if (kind === 1) {   // plucked bass
+          w = (2 / Math.PI) * Math.asin(Math.sin(ph)) + 0.3 * Math.sin(2 * ph);
+          env = Math.min(t / 0.004, 1) * Math.exp(-t * 9);
+        } else {                   // tremolo drone
+          w = Math.sin(ph) * (0.6 + 0.4 * Math.sin(TAU * 7 * t));
+          env = Math.min(t / 0.3, 1);
+        }
+        env *= Math.min((dur - t) / 0.03, 1);
+        data[idx] += w * env * amp;
+      }
+    };
+    const thump = (startE, amp) => {
+      const start = Math.floor(startE * eighth * sr), len = Math.floor(0.22 * sr);
+      let ph = 0;
+      for (let i = 0; i < len && start + i < n; i++) {
+        const t = i / sr, f = 40 + 60 * Math.exp(-t * 30);
+        ph += TAU * f / sr;
+        data[start + i] += Math.sin(ph) * Math.exp(-t * 14) * amp;
+      }
+    };
+    const roots = [45, 45, 46, 45, 45, 45, 44, 45];   // A A Bb A A A G# A
+    roots.forEach((r, bar) => {
+      const b = bar * 8;
+      const pat = [0, 0, 12, 0, 0, 1, 12, 0];
+      for (let e = 0; e < 8; e++) add(b + e, 1, r + pat[e], 0.26, 1);
+      thump(b, 0.55); thump(b + 1, 0.4); thump(b + 4, 0.55); thump(b + 5, 0.4);
+      if (bar % 2 === 0) { add(b, 16, r + 12, 0.05, 2); add(b, 16, r + 13, 0.035, 2); }
+    });
+    const melody = [[69, 2], [70, 2], [69, 2], [68, 2], [69, 4], [0, 4],
+                    [72, 2], [71, 2], [70, 2], [69, 2], [68, 6], [0, 2]];
+    let cursor = 0;
+    for (let rep = 0; rep < 2; rep++) for (const [m, d] of melody) { if (m > 0) add(cursor, d, m, 0.13, 0); cursor += d; }
+    const buf = this.ctx.createBuffer(1, n, sr);
+    const p = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) p[i] = Math.max(-1, Math.min(1, data[i]));
+    return buf;
   }
 
   /** 8-bar pastoral loop: pulse/sine melody, triangle bass, soft offbeat chord stabs */
@@ -1554,6 +1779,9 @@ class AudioManager {
 
 /** Global difficulty knob: multiplies every predator's top speeds (1.0 = original). */
 const PREDATOR_SPEED_SCALE = 0.8;
+
+/** Seconds of holding ▼ needed to dig a safety tunnel. */
+const DIG_TIME = 1.5;
 
 let _foxParts = null, _hawkParts = null;
 
@@ -1849,9 +2077,15 @@ class HUD {
 
   _panel(x, y, w, h) {
     const c = this.ctx;
-    c.beginPath(); c.roundRect(x, y, w, h, 14);
-    c.fillStyle = 'rgba(0,0,0,0.4)'; c.fill();
-    c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 1.5; c.stroke();
+    const g = c.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, 'rgba(30,50,70,0.55)'); g.addColorStop(1, 'rgba(10,20,30,0.62)');
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,0.25)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
+    c.beginPath(); c.roundRect(x, y, w, h, 16);
+    c.fillStyle = g; c.fill();
+    c.restore();
+    c.beginPath(); c.roundRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 15.5);
+    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.5; c.stroke();
   }
 
   _text(str, x, y, size, color, weight, align) {
@@ -1905,8 +2139,12 @@ class HUD {
     const fw = Math.max(1, 292 * f);
     c.save();
     c.globalAlpha = e < 20 ? 0.65 + 0.35 * Math.sin(now * 9) : 1;
+    const hue = Math.round(119 * f);
+    const eg = c.createLinearGradient(0, 53, 0, 63);
+    eg.addColorStop(0, 'hsl(' + hue + ',90%,66%)'); eg.addColorStop(1, 'hsl(' + hue + ',80%,45%)');
     c.beginPath(); c.roundRect(w / 2 - 146, 20 + 33, fw, 10, 5);
-    c.fillStyle = 'hsl(' + Math.round(119 * f) + ',85%,55%)'; c.fill();
+    c.fillStyle = eg; c.fill();
+    if (fw > 12) { c.beginPath(); c.roundRect(w / 2 - 142, 20 + 34, fw - 8, 3, 1.5); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fill(); }
     c.restore();
 
     // score
@@ -1950,7 +2188,7 @@ class HUD {
     const hage = now - this.hintStart;
     if (hage < this.hintUntil + 2 && !this.gameOver) {
       c.globalAlpha = hage < this.hintUntil ? 0.9 : Math.max(0, 1 - (hage - this.hintUntil) / 2) * 0.9;
-      if (this.touch) { if (this.w >= 560) this._shadowText('Hold ▲ run  ·  ◀ ▶ steer  ·  ▼ eat / dig', w / 2, h - 92, 14, '#fff', 'normal'); }
+      if (this.touch) { if (this.w >= 560) this._shadowText('▲ run  ·  ◀ ▶ steer  ·  slide thumb for diagonals  ·  ▼ eat / dig', w / 2, h - 70, 14, '#fff', 'normal'); }
       else this._shadowText('↑ Run (hold to sprint)    ← → Steer    Space Jump    ↓ Eat · hold to dig a tunnel    M Mute', w / 2, h - 28, 15, '#fff', 'normal');
       c.globalAlpha = 1;
     }
@@ -1964,8 +2202,10 @@ class HUD {
       this._shadowText('Game Over', w / 2, h / 2 - 90, 76, '#ff665a');
       this._shadowText('Final score: ' + this.gameOver.score, w / 2, h / 2 - 20, 34, '#fff');
       const bw = 250, bh = 66, bx = w / 2 - bw / 2, by = h / 2 + 27 - 0;
+      const bgr = c.createLinearGradient(0, by, 0, by + bh);
+      bgr.addColorStop(0, '#5cc96a'); bgr.addColorStop(1, '#2f8a3c');
       c.beginPath(); c.roundRect(bx, by, bw, bh, 20);
-      c.fillStyle = '#40a64d'; c.fill();
+      c.fillStyle = bgr; c.fill();
       c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
       this._text('Play again', w / 2, by + bh / 2, 30, '#fff');
       if (!this.touch) this._text('or press Return', w / 2, by + bh + 28, 16, 'rgba(255,255,255,0.7)', 'normal');
@@ -1977,7 +2217,9 @@ class HUD {
   _drawStart() {
     const c = this.ctx, w = this.w / this.s, h = this.h / this.s, now = this.now;
     const k = Math.min(1, h / 520);              // shrink the layout on short (landscape phone) screens
-    c.fillStyle = 'rgba(10,25,10,0.45)'; c.fillRect(0, 0, w, h);
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, 'rgba(20,40,70,0.35)'); bg.addColorStop(1, 'rgba(10,30,10,0.6)');
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
     this._shadowText('🐰 Bunny Run', w / 2, h / 2 - 150 * k, Math.min(86 * k, w / 8), '#fff');
     this._shadowText('Eat, outrun the foxes and hawks, and hide to survive.', w / 2, h / 2 - 90 * k, 20 * k + 2, '#e8ffe0', 'normal');
     const lines = [
@@ -1990,13 +2232,12 @@ class HUD {
     ];
     const touchLines = [
       '▲   Hold to run  (hold longer to sprint up to 3× speed)',
-      '◀ ▶   Steer',
-      'JUMP   Jump',
+      '◀ ▶   Steer  ·  slide your thumb between arrows to run and steer',
+      'JUMP   Jump (bottom right)',
       '▼   Tap to eat nearby food  ·  hold to dig a safety tunnel (25% energy)',
       'Hide in logs, bushes and rock caves — predators can’t reach you there'
     ];
     (this.touch ? touchLines : lines).forEach((l, i) => this._shadowText(l, w / 2, h / 2 - 40 * k + i * 30 * k, 18 * k + 2, '#fff', 'normal'));
-    if (this.touch && this.h > this.w) this._shadowText('Tip: turn your phone sideways for the best view', w / 2, h / 2 + 120 * k, 17, '#cfe8ff', 'normal');
     c.globalAlpha = 0.65 + 0.35 * Math.sin(now * 3.5);
     this._shadowText(this.touch ? 'Tap to play' : 'Click or press any key to play', w / 2, h / 2 + 170 * k, 26 * k + 4, '#ffeb85');
     c.globalAlpha = 1;
@@ -2068,7 +2309,8 @@ class Game {
   releaseAll() {
     for (const code of Array.from(this.keys)) this.inputUp(code);
     this.keys.clear();
-    document.querySelectorAll('.tbtn.active').forEach(el => el.classList.remove('active'));
+    this.dpadKeys = [];
+    Array.prototype.forEach.call(document.querySelectorAll('.tbtn.active'), el => el.classList.remove('active'));
   }
 
   setTouchMode(on) {
@@ -2076,70 +2318,146 @@ class Game {
     this.touch = on;
     this.hud.touch = on;
     document.body.classList.toggle('touch', on);
+    Layout.update(true);
+  }
+
+  /** Calls down/move/up for each finger (touch events, works on every iOS) or the mouse. Points are client coords. */
+  _press(el, down, move, up) {
+    const ids = {};
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      this.setTouchMode(true);
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i]; ids[t.identifier] = 1; down(t.clientX, t.clientY, t.identifier);
+      }
+    }, { passive: false });
+    el.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i]; if (ids[t.identifier] && move) move(t.clientX, t.clientY, t.identifier);
+      }
+    }, { passive: false });
+    const end = (e) => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i]; if (ids[t.identifier]) { delete ids[t.identifier]; up(t.identifier); }
+      }
+    };
+    el.addEventListener('touchend', end, { passive: false });
+    el.addEventListener('touchcancel', end, { passive: false });
+    el.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      down(e.clientX, e.clientY, 'mouse');
+      const mm = (ev) => { if (move) move(ev.clientX, ev.clientY, 'mouse'); };
+      const mu = () => { window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); up('mouse'); };
+      window.addEventListener('mousemove', mm);
+      window.addEventListener('mouseup', mu);
+    });
+  }
+
+  /** D-pad: one thumb can slide between directions, including diagonals (run + steer at once). */
+  _setDpad(keys) {
+    const old = this.dpadKeys || [];
+    for (const k of old) if (keys.indexOf(k) < 0) this.inputUp(k);
+    for (const k of keys) if (old.indexOf(k) < 0) this.inputDown(k);
+    this.dpadKeys = keys;
+    const map = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down' };
+    Array.prototype.forEach.call(document.querySelectorAll('#dpad .tbtn'), (b) => {
+      let on = false;
+      for (const k of keys) if (map[k] === b.getAttribute('data-dir')) on = true;
+      b.classList.toggle('active', on);
+    });
   }
 
   _bindInput() {
-    const prevent = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+    const KEYCODES = { 13: 'Enter', 32: 'Space', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 77: 'KeyM' };
+    const codeOf = (e) => e.code || KEYCODES[e.keyCode] || '';
+    const prevent = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1 };
     window.addEventListener('keydown', (e) => {
-      if (prevent.has(e.code)) e.preventDefault();
+      const c = codeOf(e);
+      if (prevent[c]) e.preventDefault();
       if (e.repeat) return;
-      this.inputDown(e.code);
+      this.inputDown(c);
     });
     window.addEventListener('keyup', (e) => {
-      if (prevent.has(e.code)) e.preventDefault();
-      this.inputUp(e.code);
+      const c = codeOf(e);
+      if (prevent[c]) e.preventDefault();
+      this.inputUp(c);
     });
     window.addEventListener('blur', () => this.releaseAll());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.releaseAll();
-      else if (this.audio.ready && this.audio.ctx.state !== 'running') this.audio.ctx.resume();
+      else if (this.audio.ready && this.audio.ctx.state !== 'running' && this.audio.ctx.resume) this.audio.ctx.resume();
     });
 
-    // tap/click on the canvas: start the game, or press "Play again"
-    this.hud.canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') this.setTouchMode(true);
-      if (!this.started) { e.preventDefault(); this.begin(); return; }
+    // tap/click on the HUD: start the game, or press "Play again"
+    this._press(this.hud.canvas, (cx, cy) => {
+      if (!this.started) { this.begin(); return; }
       if (this.mode !== 'gameOver') return;
-      const r = this.hud.canvas.getBoundingClientRect(), b = this.hud.button;
-      const x = e.clientX - r.left, y = e.clientY - r.top;
-      if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) this.reset();
-    });
+      const pt = Layout.toLocal(cx, cy), b = this.hud.button;
+      if (b && pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) { this.wantFullscreen = true; this.reset(); }
+    }, null, () => {});
 
-    // on-screen buttons (multi-touch: each button tracks its own finger)
-    document.querySelectorAll('#controls .tbtn').forEach((el) => {
-      el.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        this.setTouchMode(true);
-        try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-        el.classList.add('active');
-        if (el.dataset.key) this.inputDown(el.dataset.key);
-        else if (el.dataset.act === 'mute') { this.keyDown('KeyM'); el.textContent = this.audio.muted ? '\uD83D\uDD07' : '\uD83D\uDD0A'; }
-      });
-      const up = (e) => {
-        e.preventDefault();
-        el.classList.remove('active');
-        if (el.dataset.key) this.inputUp(el.dataset.key);
-      };
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
-      el.addEventListener('lostpointercapture', up);
-    });
+    // D-pad
+    const dpad = document.getElementById('dpad');
+    let dpadId = null;
+    const dpadAt = (cx, cy) => {
+      const r = dpad.getBoundingClientRect();
+      const sx = cx - (r.left + r.width / 2), sy = cy - (r.top + r.height / 2);
+      const l = Layout.rotated ? { x: sy, y: -sx } : { x: sx, y: sy };   // screen delta -> stage delta
+      const size = Layout.dpadSize;
+      if (Math.hypot(l.x, l.y) < size * 0.12) { this._setDpad([]); return; }
+      const ang = Math.atan2(-l.y, l.x) * 180 / Math.PI;   // 0 = right, 90 = up
+      let keys;
+      if (ang >= 67.5 && ang <= 112.5) keys = ['ArrowUp'];
+      else if (ang > 22.5 && ang < 67.5) keys = ['ArrowUp', 'ArrowRight'];
+      else if (ang > 112.5 && ang < 157.5) keys = ['ArrowUp', 'ArrowLeft'];
+      else if (ang >= -22.5 && ang <= 22.5) keys = ['ArrowRight'];
+      else if (ang >= 157.5 || ang <= -157.5) keys = ['ArrowLeft'];
+      else if (ang > -67.5 && ang < -22.5) keys = ['ArrowRight'];
+      else if (ang > -157.5 && ang < -112.5) keys = ['ArrowLeft'];
+      else keys = ['ArrowDown'];
+      this._setDpad(keys);
+    };
+    this._press(dpad, (cx, cy, id) => {
+      if (!this.started) { this.begin(); return; }
+      dpadId = id; dpadAt(cx, cy);
+    }, (cx, cy, id) => { if (id === dpadId) dpadAt(cx, cy); },
+    (id) => { if (id === dpadId) { dpadId = null; this._setDpad([]); } });
 
-    // browsers only allow audio to start from a real gesture (iOS needs touchend/click); init() is safe to repeat
-    for (const ev of ['touchend', 'pointerup', 'click', 'keydown']) {
-      window.addEventListener(ev, () => { if (this.started) this.audio.init(); }, { passive: true });
-    }
+    // jump
+    const jump = document.getElementById('jumpbtn');
+    this._press(jump, () => { jump.classList.add('active'); this.inputDown('Space'); }, null,
+      () => { jump.classList.remove('active'); this.inputUp('Space'); });
+
+    // mute
+    const mute = document.getElementById('mutebtn');
+    this._press(mute, () => {
+      mute.classList.add('active');
+      this.keyDown('KeyM');
+      mute.innerHTML = this.audio.muted ? '&#128263;' : '&#128266;';
+    }, null, () => mute.classList.remove('active'));
+
+    // browsers only let audio (and fullscreen) start from a real gesture; iOS needs touchend/click
+    const gesture = () => {
+      if (!this.started) return;
+      this.audio.init();
+      if (this.wantFullscreen && this.touch) { this.wantFullscreen = false; Layout.goLandscape(); }
+    };
+    ['touchend', 'click', 'keydown', 'mouseup'].forEach((ev) => window.addEventListener(ev, gesture, true));
 
     // stop iOS Safari from zooming, scrolling or showing menus while playing
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) this.setTouchMode(true);
+    if (Layout.isPhoneLike() || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) this.setTouchMode(true);
   }
 
   begin() {
     this.started = true;
+    this.wantFullscreen = true;
     this.hud.start = false;
     this.hud.hintStart = null;
     document.body.classList.add('playing');
@@ -2200,6 +2518,7 @@ class Game {
     this.hud.setLives(3); this.hud.lives = 3;
     this.hud.score = 0; this.hud.energy = 100;
     this.audio.setMusicVolume(0.28);
+    this.audio.setDanger(false);
 
     this.cameraYaw = this.yaw;
     this.updateCamera(0.016, true);
@@ -2297,10 +2616,10 @@ class Game {
         break;
       case 'digging': {
         this.digTimer += dt;
-        this.energy = Math.max(0.5, this.energy - 25.0 / 3.0 * dt);   // progressively consumes 25%
+        this.energy = Math.max(0.5, this.energy - 25.0 / DIG_TIME * dt);   // progressively consumes 25%
         this.scratchTimer -= dt;
-        if (this.scratchTimer <= 0) { this.audio.play('dig', 0.8); this.scratchTimer = 0.2; }
-        const s = Math.max(0.05, Math.min(1, this.digTimer / 3.0));
+        if (this.scratchTimer <= 0) { this.audio.play('dig', 0.8); this.scratchTimer = 0.15; }
+        const s = Math.max(0.05, Math.min(1, this.digTimer / DIG_TIME));
         if (this.holeNode) this.holeNode.scl = [s, 1, s];
         // dirt kicking up
         this.dustAccum += 80 * dt;
@@ -2309,7 +2628,7 @@ class Game {
           this.dustAccum -= 1;
           this.particles.emit(fx, this.pos.y + 0.15, fz, { spread: 55, vel: 3.5, velVar: 2, life: 0.7, lifeVar: 0.3, size: 0.14, sizeVar: 0.5, color: col(0.45, 0.32, 0.2) });
         }
-        if (this.digTimer >= 3.0) this.completeDig();
+        if (this.digTimer >= DIG_TIME) this.completeDig();
         break;
       }
       case 'underground':
@@ -2496,6 +2815,11 @@ class Game {
     for (const p of remove) { this.predRoot.remove(p.node); this.predators.splice(this.predators.indexOf(p), 1); }
     if (caughtBy) this.loseLife(caughtBy === 'fox' ? 'Caught by a fox!' : 'Caught by a hawk!');
 
+    // chase music while a predator is actively after the bunny; calm again ~1.5 s after the threat is gone
+    const threatened = this.mode !== 'gameOver' && this.predators.some(p => p.isPursuing);
+    if (threatened) { this.calmTime = 0; this.audio.setDanger(true); }
+    else { this.calmTime = (this.calmTime || 0) + dt; if (this.calmTime > 1.5) this.audio.setDanger(false); }
+
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       if (this.predators.length < 3) this.spawnPredator();
@@ -2540,6 +2864,7 @@ class Game {
     this.bunny.visual.visible = true;
     this.audio.play('gameover');
     this.audio.setMusicVolume(0.1);
+    this.audio.setDanger(false);
     for (const p of this.predators) p.alert.visible = false;
     this.hud.showGameOver(this.score);
   }
@@ -2562,7 +2887,7 @@ class Game {
       const idx = Math.floor(this.hopPhase / Math.PI);
       if (idx !== this.lastStepIndex) {
         this.lastStepIndex = idx;
-        this.audio.play('hop', Math.min(0.45 + sp * 0.2, 1.0));
+        this.audio.play('hop', Math.min(0.4 + sp * 0.15, 0.85), [1, 1.06, 1.12, 0.94][Math.floor(Math.random() * 4)]);
       }
     } else if (mode === 'normal') {
       this.lastStepIndex = Math.floor(this.hopPhase / Math.PI);
@@ -2629,10 +2954,91 @@ class Game {
     h.hiddenInd = this.isHidden;
     if (this.mode === 'digging') {
       if (!h.dig) h.dig = { p: 0, x: -999, y: -999 };
-      h.dig.p = this.digTimer / 3.0;
+      h.dig.p = this.digTimer / DIG_TIME;
     } else h.dig = null;
   }
 }
+
+/* =====================================================================
+   Layout: keeps the game in landscape on phones and places the touch controls
+   ===================================================================== */
+const Layout = {
+  rotated: false, vw: 0, vh: 0, W: 0, H: 0, dpadSize: 120, _key: '',
+
+  isIOS() {
+    const ua = navigator.userAgent || '';
+    return /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  },
+  isPhoneLike() {
+    const touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    return touch && Math.min(screen.width, screen.height) < 600;
+  },
+
+  /** On a phone held upright the whole stage is rotated 90°, so the game is always landscape. */
+  update(force) {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const touch = document.body.classList.contains('touch');
+    const key = vw + 'x' + vh + (touch ? 't' : '');
+    if (!force && key === this._key) return;
+    this._key = key;
+    const rot = this.isPhoneLike() && vh > vw;
+    const W = rot ? vh : vw, H = rot ? vw : vh;
+    this.rotated = rot; this.vw = vw; this.vh = vh; this.W = W; this.H = H;
+    const app = document.getElementById('app');
+    app.style.width = W + 'px'; app.style.height = H + 'px';
+    const tf = rot ? 'translate(' + vw + 'px,0) rotate(90deg)' : 'none';
+    app.style.webkitTransform = tf; app.style.transform = tf;
+    document.body.classList.toggle('rotated', rot);
+
+    // small arrow buttons bottom-left, jump bottom-right (room left for the notch / home bar)
+    const phone = this.isPhoneLike();
+    const padL = rot ? 40 : (phone ? 40 : 18), padR = rot ? 28 : (phone ? 40 : 18), padB = rot ? 14 : (phone ? 16 : 18);
+    const b = Math.round(clamp(H * 0.115, 34, 50)), g = 4, D = 3 * b + 2 * g;
+    this.dpadSize = D;
+    const px = (el, l, bt, w, h) => { el.style.left = l + 'px'; el.style.bottom = bt + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; };
+    const dpad = document.getElementById('dpad');
+    dpad.style.left = padL + 'px'; dpad.style.bottom = padB + 'px'; dpad.style.width = D + 'px'; dpad.style.height = D + 'px';
+    const pos = { up: [b + g, 2 * (b + g)], left: [0, b + g], right: [2 * (b + g), b + g], down: [b + g, 0] };
+    Array.prototype.forEach.call(dpad.querySelectorAll('.tbtn'), (el) => {
+      const p = pos[el.getAttribute('data-dir')];
+      px(el, p[0], p[1], b, b);
+      el.style.fontSize = Math.round(b * 0.42) + 'px';
+    });
+    const j = Math.round(clamp(H * 0.21, 62, 86));
+    const jump = document.getElementById('jumpbtn');
+    px(jump, W - padR - j, padB + 4, j, j);
+    jump.style.fontSize = Math.round(j * 0.2) + 'px';
+    const m = 38, mute = document.getElementById('mutebtn');
+    px(mute, Math.round(W / 2 - m / 2), padB, m, m);
+    mute.style.fontSize = '18px';
+  },
+
+  /** client (screen) coords -> stage coords */
+  toLocal(cx, cy) {
+    if (!this.rotated) return { x: cx, y: cy };
+    return { x: cy, y: this.vw - cx };
+  },
+
+  /** Android Chrome: go fullscreen and lock the real screen to landscape (iOS can't, the CSS rotation covers it). */
+  goLandscape() {
+    if (this.isIOS()) return;
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const lock = () => {
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          const pr = screen.orientation.lock('landscape');
+          if (pr && pr.catch) pr.catch(() => {});
+        }
+      } catch (e) { /* not supported */ }
+    };
+    if (!req || document.fullscreenElement || document.webkitFullscreenElement) { lock(); return; }
+    try {
+      const pr = req.call(el);
+      if (pr && pr.then) pr.then(lock, () => {}); else setTimeout(lock, 300);
+    } catch (e) { /* ignore */ }
+  }
+};
 
 /* =====================================================================
    Boot
@@ -2640,28 +3046,35 @@ class Game {
 (function boot() {
   const glCanvas = document.getElementById('gl'), hudCanvas = document.getElementById('hud');
   const err = document.getElementById('error');
+  Layout.update(true);
+  window.addEventListener('resize', () => Layout.update());
+  window.addEventListener('orientationchange', () => setTimeout(() => Layout.update(true), 250));
   let game;
   try {
     game = new Game(glCanvas, hudCanvas);
   } catch (e) {
-    console.error(e);
+    if (window.console) console.error(e);
     err.style.display = 'flex';
     err.querySelector('p').textContent = (e && e.message) || String(e);
+    document.getElementById('loading').style.display = 'none';
     return;
   }
   window.__bunny = game;   // handy for debugging in the console
   document.getElementById('loading').style.display = 'none';
-  let last = performance.now();
-  function loop(now) {
-    let dt = (now - last) / 1000;
-    last = now;
+  const raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame;
+  const now = () => (window.performance && performance.now ? performance.now() : Date.now());
+  let last = now();
+  function loop() {
+    const t = now();
+    let dt = (t - last) / 1000;
+    last = t;
     dt = Math.min(Math.max(dt, 0.001), 1 / 20);
+    Layout.update();
     game.frame(dt);
-    requestAnimationFrame(loop);
+    raf(loop);
   }
-  requestAnimationFrame(loop);
+  raf(loop);
 })();
-
 
 </script>
 </body>
